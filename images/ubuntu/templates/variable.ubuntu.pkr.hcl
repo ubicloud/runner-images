@@ -173,8 +173,8 @@ variable "cloud_provider" {
   default = "azure"
 
   validation {
-    condition     = contains(["azure", "aws", "docker"], var.cloud_provider)
-    error_message = "Cloud provider must be 'azure', 'aws' or 'docker' (Ubuntu 26.04 x64)."
+    condition     = contains(["azure", "aws", "docker", "gce"], var.cloud_provider)
+    error_message = "Cloud provider must be 'azure', 'aws', 'docker' or 'gce' (Ubuntu 26.04 x64)."
   }
 }
 

@@ -5,11 +5,11 @@ locals {
 
 build {
   # For Docker, ADC stages this build with the shared variables and its own source.
-  sources = var.cloud_provider == "docker" ? ["source.docker.image"] : var.cloud_provider == "aws" ? ["source.amazon-ebs.image"] : ["source.azure-arm.image"]
+  sources = var.cloud_provider == "docker" ? ["source.docker.image"] : var.cloud_provider == "aws" ? ["source.amazon-ebs.image"] : var.cloud_provider == "gce" ? ["source.googlecompute.image"] : ["source.azure-arm.image"]
   name    = "ubuntu-26_04"
 
   // =====================================
-  // ========== UBICLOUD AWS EXTRAS ======
+  // ======= UBICLOUD AWS/GCE EXTRAS =====
   // =====================================
   provisioner "shell" {
     execute_command = "sudo sh -c '{{ .Vars }} {{ .Path }}'"
@@ -17,20 +17,26 @@ build {
     only            = ["amazon-ebs.image"]
   }
 
+  provisioner "shell" {
+    execute_command = "sudo sh -c '{{ .Vars }} {{ .Path }}'"
+    scripts         = ["${path.root}/../scripts/ubicloud/gce-pre.sh"]
+    only            = ["googlecompute.image"]
+  }
+
   # Dummy file added to please Azure script compatibility
   provisioner "file" {
     destination = "/tmp/waagent.conf"
     source      = "${path.root}/../scripts/ubicloud/aws-waagent.conf"
-    only        = ["amazon-ebs.image"]
+    only        = ["amazon-ebs.image", "googlecompute.image"]
   }
 
   provisioner "shell" {
     execute_command = "sudo sh -c '{{ .Vars }} {{ .Path }}'"
     inline          = ["mv /tmp/waagent.conf /etc"]
-    only            = ["amazon-ebs.image"]
+    only            = ["amazon-ebs.image", "googlecompute.image"]
   }
   // =====================================
-  // ========== UBICLOUD AWS EXTRAS ======
+  // ======= UBICLOUD AWS/GCE EXTRAS =====
   // =====================================
 
   provisioner "shell" {
@@ -305,5 +311,11 @@ build {
     execute_command     = "sudo sh -c '{{ .Vars }} {{ .Path }}'"
     scripts             = ["${path.root}/../scripts/ubicloud/aws-optimize.sh"]
     only                = ["amazon-ebs.image"]
+  }
+
+  provisioner "shell" {
+    execute_command     = "sudo sh -c '{{ .Vars }} {{ .Path }}'"
+    scripts             = ["${path.root}/../scripts/ubicloud/gce-optimize.sh"]
+    only                = ["googlecompute.image"]
   }
 }
