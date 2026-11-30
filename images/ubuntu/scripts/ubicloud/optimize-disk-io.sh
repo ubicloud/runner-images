@@ -50,3 +50,13 @@ if is_x64; then
   echo "cpuidle-haltpoll" > /etc/modules-load.d/cpuidle-haltpoll.conf
   echo "options cpuidle-haltpoll force=1" > /etc/modprobe.d/cpuidle-haltpoll.conf
 fi
+
+# An fsync commits the whole ext4 journal transaction, several blocks each
+# a round trip to the disk. With fast_commit it writes a small record of the
+# inode changes instead.
+root_dev=$(findmnt --noheadings --first-only --output SOURCE --target /)
+tune2fs -O fast_commit "$root_dev"
+if ! dumpe2fs -h "$root_dev" 2>/dev/null | grep -q '^Filesystem features:.*\bfast_commit\b'; then
+  echo "Failed to enable fast_commit on $root_dev"
+  exit 1
+fi
