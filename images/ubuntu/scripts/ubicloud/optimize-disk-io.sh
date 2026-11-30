@@ -19,3 +19,13 @@ ExecStart=/usr/bin/mount -o remount,noinit_itable /
 WantedBy=multi-user.target
 UNIT
 systemctl enable skip-root-itable-zeroing.service
+
+# The first read of each file after boot updates its atime under relatime,
+# and nothing on a runner reads atimes. The kernel rejects noatime in
+# rootflags, so set it in fstab.
+awk -v OFS='\t' '$1 !~ /^#/ && $2 == "/" && $4 !~ /(^|,)noatime(,|$)/ { $4 = $4 ",noatime" } { print }' /etc/fstab > /etc/fstab.new
+mv /etc/fstab.new /etc/fstab
+if ! findmnt --fstab --noheadings --output OPTIONS --mountpoint / | tr ',' '\n' | grep -qx noatime; then
+  echo "Failed to add the noatime option to the root filesystem in /etc/fstab"
+  exit 1
+fi
