@@ -35,6 +35,19 @@ source /etc/environment
 useradd --create-home --shell /bin/bash --comment '' runneradmin
 usermod -a -G sudo,adm,systemd-journal runneradmin
 
+# The control plane runs commands as runneradmin over SSH, minutes apart.
+# Without lingering, every such session starts runneradmin's user manager and
+# waits for it, and logind stops it again 10 seconds after the session ends.
+loginctl enable-linger runneradmin
+
+# pam_motd runs the update-motd scripts on every SSH session, and nothing reads
+# runneradmin's motd.
+sed -i -E '/^session[[:blank:]]+optional[[:blank:]]+pam_motd[.]so/i session [success=1 default=ignore] pam_succeed_if.so quiet user = runneradmin' /etc/pam.d/sshd
+if ! grep -q 'pam_succeed_if.so quiet user = runneradmin' /etc/pam.d/sshd; then
+  echo "Failed to skip pam_motd for runneradmin in /etc/pam.d/sshd"
+  exit 1
+fi
+
 ### Begin AWS only
 echo "runneradmin ALL=(ALL:ALL) NOPASSWD:ALL" | sudo tee /etc/sudoers.d/runneradmin
 mkdir -p /home/runneradmin/.ssh
