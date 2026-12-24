@@ -14,6 +14,7 @@ source "googlecompute" "image" {
   ssh_clear_authorized_keys       = true
   image_name                      = var.gce_image_name
   image_description               = var.gce_image_description
+  state_timeout                   = "20m"
 
   labels = {
     purpose = "image-build"
